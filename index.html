@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Осінні онлайн‑потоки — скрипт дзвінка</title>
+  <style>
+    /* ========= Design Tokens ========= */
+    :root{
+      --bg:#ffffff;
+      --panel:#ffffff;
+      --text:#0f172a;            /* slate-900 */
+      --muted:#64748b;           /* slate-500 */
+      --border:#e5e7eb;          /* gray-200 */
+      --brand:#b88a0d;           /* gold (brand) */
+      --brand-600:#a37a0c;
+      --brand-700:#8e6b0a;
+      --ok:#22c55e;              /* green-500 */
+      --warn:#ef4444;            /* red-500 */
+      --info:#2563eb;            /* blue-600 */
+      --card-radius:14px;
+      --btn-radius:10px;
+      --shadow:0 6px 24px rgba(15,23,42,.06);
+      --shadow-sm:0 2px 10px rgba(15,23,42,.05);
+    }
+
+    /* ========= Base ========= */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);background:var(--bg);}
+    img{max-width:100%;display:block;border-radius:12px}
+    h1,h2,h3{margin:0 0 .6rem}
+    p{margin:.5rem 0 0}
+    ul,ol{margin:.2rem 0 0 1.1rem}
+    small, .muted{color:var(--muted)}
+
+    /* ========= Layout ========= */
+    header{
+      position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#fff 0%,rgba(255,255,255,.92) 70%,rgba(255,255,255,.86) 100%);
+      backdrop-filter:saturate(1.1) blur(6px);
+      border-bottom:1px solid var(--border);
+    }
+    .wrap{max-width:1120px;margin:0 auto;padding:16px 20px}
+    .title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+    .title h1{font-size:clamp(20px,2.2vw,28px)}
+    .note{color:var(--muted);font-size:14px}
+
+    /* ========= Controls ========= */
+    .buttons{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 8px}
+    .btn{appearance:none;border:1px solid var(--border);background:var(--brand);color:#fff;padding:10px 14px;border-radius:var(--btn-radius);cursor:pointer;box-shadow:var(--shadow-sm);transition:transform .04s ease, background .2s ease, box-shadow .2s ease}
+    .btn:hover{background:var(--brand-600);}
+    .btn:active{transform:translateY(1px)}
+    .btn.secondary{background:#fff;color:var(--text)}
+    .btn.secondary:hover{background:#fafafa}
+    .btn.active{outline:2px solid var(--brand-700);}
+
+    /* ========= Sections / Cards ========= */
+    .section{display:none;padding:18px 2px}
+    .section.active{display:block}
+
+    .card{border:1px solid var(--border);border-radius:var(--card-radius);padding:16px;background:var(--panel);box-shadow:var(--shadow)}
+    .stack{display:grid;gap:12px}
+    .row{display:flex;flex-wrap:wrap;gap:12px}
+    .row > .card{flex:1 1 300px}
+
+    .meta{display:grid;gap:8px;border:1px dashed var(--border);border-radius:12px;padding:12px;background:#fffef6}
+    .meta b{font-weight:600}
+
+    /* pricing */
+    .price-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+    .price-card{border:1px solid var(--border);border-radius:14px;padding:16px;background:#fff}
+    .price-card h4{margin:0 0 8px}
+    .price-type{font-size:13px;color:var(--muted);margin:.2rem 0 .4rem}
+    .current{font-weight:800;font-size:22px;color:var(--ok)}
+    .old{color:#9ca3af;text-decoration:line-through;margin-left:6px;font-size:14px}
+
+    /* flash */
+    .flash{display:flex;align-items:center;gap:10px;border:1px solid #fecaca;background:#fff1f2;color:var(--warn);padding:12px 14px;border-radius:12px;font-weight:700;animation:flash 1.2s ease-in-out infinite alternate}
+    @keyframes flash{from{background:#fff1f2}to{background:#ffe4e6}}
+
+    /* utilities */
+    .lead{font-size:15.5px;line-height:1.5}
+    .list-tight li{margin:.25rem 0}
+
+    /* responsive fixes */
+    @media (max-width:640px){
+      .buttons{gap:8px}
+      .btn{padding:8px 12px}
+      .wrap{padding:12px 14px}
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="title">
+      <h1>Скрипт дзвінка — Осінні онлайн‑потоки</h1>
+      <span class="note">Натискайте кнопки, щоб швидко перемикатися між блоками під час дзвінка.</span>
+    </div>
+    <div id="nav" class="buttons">
+      <button class="btn active" data-id="hello">👋 Привітання</button>
+      <button class="btn" data-id="news">📰 Осіння новина</button>
+      <button class="btn" data-id="streams-quick">📚 Потоки — коротко</button>
+      <button class="btn" data-id="ancestral">🌿 Родові програми (23.10)</button>
+      <button class="btn" data-id="mac">🃏 МАК‑карти (01.10)</button>
+      <button class="btn" data-id="logopedia">🗣️ Логопедія (06.10)</button>
+      <button class="btn" data-id="child-psycho">👶 Дитяча психосоматика (21.10)</button>
+      <button class="btn" data-id="marriage">💍 Про шлюб (18.10)</button>
+      <button class="btn" data-id="payment">💳 Оплата</button>
+      <button class="btn" data-id="close">✅ Закриття на бронь</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ========== HELLO ========== -->
+  <section id="hello" class="section active">
+    <div class="stack">
+      <p class="lead"><b>Добрий день, [Ім’я]!</b> Це [ваше ім’я] з міжнародної онлайн‑школи «Експерт». Ви зручні зараз на 2–3 хвилини?</p>
+      <p class="lead">— Супер! Коротко розкажу про нові осінні потоки й підберу формат під вашу мету. Ви більше для особистого розвитку чи для практики з клієнтами?</p>
+    </div>
+  </section>
+
+  <!-- ========== NEWS ========== -->
+  <section id="news" class="section">
+    <div class="stack">
+      <p class="lead">Запускаємо <b>живі онлайн‑потоки</b> з жовтня — <b>Zoom + записи</b>, практика й підтримка куратора.</p>
+
+      <h3>Топ‑2, щоб <em>розширити навички</em> і спектр послуг</h3>
+      <div class="row">
+        <div class="card">
+          <p><b>🃏 МАК‑карти (01.10)</b> — коли клієнт «застрягає у думках», не може сформулювати запит.</p>
+          <ul class="list-tight">
+            <li><b>Біль клієнта:</b> швидке прояснення, що «насправді болить», без тиску.</li>
+            <li><b>Що вмітимеш:</b> за 15 хв визначати запит, м’яко вести до рішення.</li>
+            <li><b>На руки:</b> 3 сценарії (самооцінка/стосунки/криза) + чек‑листи.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p><b>🌿 Родові програми (23.10)</b> — для повторюваних сценаріїв, провини, конфліктів.</p>
+          <ul class="list-tight">
+            <li><b>Біль:</b> бачити й розв’язувати приховані сімейні сценарії без «містики».</li>
+            <li><b>Вміння:</b> картувати переплетення, екологічно завершувати процес.</li>
+            <li><b>На руки:</b> протоколи 1:1 і групи + 3 готові сесії.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Для дитячої психології</h3>
+      <div class="row">
+        <div class="card">
+          <p><b>🗣️ Логопедія (06.10)</b> — коли батьки хвилюються через вимову/затримку мовлення.</p>
+          <ul class="list-tight">
+            <li><b>Біль батьків:</b> зрозумілий план дій і прогрес у вимові.</li>
+            <li><b>Вміння:</b> прості щоденні вправи 10–15 хв, пояснення кроків батькам.</li>
+            <li><b>На руки:</b> шаблони занять і скрипт розмови з батьками.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p><b>👶 Дитяча психосоматика (21.10)</b> — живіт/сон/тики/тривожність у дитини.</p>
+          <ul class="list-tight">
+            <li><b>Біль сім’ї:</b> чіткий алгоритм, коли симптом «не проходить».</li>
+            <li><b>Вміння:</b> знаходити тригер, заспокоювати дитину за 5–7 хв.</li>
+            <li><b>На руки:</b> чек‑листи для батьків + протоколи «симптом → дія».</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flash">⏳ Місць обмежено. Можу зафіксувати ціну й місце під час дзвінка.</div>
+    </div>
+  </section>
+
+  <!-- ========== STREAMS QUICK ========== -->
+  <section id="streams-quick" class="section">
+    <ul class="lead">
+      <li><b>01.10 — МАК‑карти</b>: інструмент для сесій та self‑коучингу.</li>
+      <li><b>06.10 — Логопедія</b>: сучасні підходи, практика з кейсами. <i>Старт 06.10 (ср) о 19:00</i></li>
+      <li><b>18.10 — «Про шлюб»</b>: стабілізація стосунків, протоколи для пар. <i>час уточнюється</i></li>
+      <li><b>21.10 — Дитяча психосоматика</b>: алгоритми + робота з батьками. <i>час уточнюється</i></li>
+      <li><b>23.10 — Родові програми</b>: безпечні техніки пропрацювання. <i>час уточнюється</i></li>
+    </ul>
+    <p class="lead"><b>Що з цього вам найбільше відгукується?</b> Відкрию деталі потрібного потоку.</p>
+  </section>
+
+  <!-- ========== MAC ========== -->
+  <section id="mac" class="section">
+    <h2>🃏 МАК‑карти — 01.10</h2>
+    <div class="stack">
+      <div class="meta">
+        <div>⏰ <b>Старт:</b> 01.10 (вт) — <span class="muted">Ср 16:30  та Сб 11:00 </span></div>
+        <div>🎥 <b>Формат:</b> Zoom + записи • 3 тижні (6 уроків + ДЗ + супервізія)</div>
+        <div>🎯 <b>Результат:</b> впевнено проводиш сесії та монетизуєш навичку</div>
+      </div>
+      <div class="row">
+        <div class="card">
+          <ul class="list-tight">
+            <li>Побудова сесій з МАК для коучингу/терапії</li>
+            <li>Етика, контракти, безпечні інтервенції</li>
+            <li>Практикум: розбір запитів, підбір колод</li>
+          </ul>
+        </div>
+        <div class="card"><b>Кому підійде:</b> психологам, коучам, спеціалістам суміжних напрямів; тим, хто хоче структуру без «магії картинок».</div>
+      </div>
+      <div class="card">
+        <h3>Що отримає клієнт (мовою болю)</h3>
+        <ul class="list-tight">
+          <li><b>Біль:</b> «в голові каша» → швидке прояснення запиту</li>
+          <li><b>Вміння:</b> за 15 хв формулювати запит, вести до рішення</li>
+          <li><b>На руки:</b> 3 сценарії + чек‑листи для платних сесій</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>💳 Тарифні плани</h3>
+        <div class="price-grid">
+          <div class="price-card">
+            <h4>🎓 Standard</h4>
+            <div class="price-type">Курс + 6 групових занять</div>
+            <div><span class="current">3 900 грн</span> <span class="old">7 200</span></div>
+          </div>
+          <div class="price-card">
+            <h4>🚀 VIP</h4>
+            <div class="price-type">Standard + 1 Zoom‑сесія з коучем + 1 з психологом</div>
+            <div><span class="current">6 900 грн</span> <span class="old">11 200</span></div>
+            <div class="price-type">Для тих, хто вчиться зараз — <b>ще −10%</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🎁 Бонуси</h3>
+        <ul class="list-tight">
+          <li>Шаблони постів для соцмереж (продажі сесій)</li>
+          <li>Чек‑лист «10 технік з МАК, які завжди працюють»</li>
+          <li>Записи всіх занять + доступ до базового курсу</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== LOGOPEDIA ========== -->
+  <section id="logopedia" class="section">
+    <h2>🗣️ Логопедія — 06.10</h2>
+    <div class="stack">
+      <div class="meta">
+        <div>⏰ <b>Старт:</b> 06.10 </div>
+        <div>🎥 <b>Формат:</b> Zoom + записи • щосереди 19:00</div>
+      </div>
+      <div class="card">
+        <h3>Кому потрібен курс</h3>
+        <ul class="list-tight">
+          <li>Дитина до 2 років не розмовляє</li>
+          <li>У 4 роки немає «Р», «Л», «Ж», «Ш» тощо</li>
+          <li>У 6 років спотворює слова</li>
+          <li>У 8 років бідний словниковий запас</li>
+        </ul>
+        <p><b>💡 Вивчай логопедію та допомагай своїй дитині!</b> Або отримай професію логопеда й допомагай іншим.</p>
+      </div>
+      <div class="row">
+        <div class="card">
+          <h3>Що ти отримаєш</h3>
+          <ul class="list-tight">
+            <li>Навчання з нуля до рівня професіонала</li>
+            <li>Доступ до платформи <b>назавжди</b></li>
+            <li>Ефіри з сертифікованими логопедами</li>
+            <li>Перевірка ДЗ експертами, підтримка в Telegram</li>
+            <li>Сертифікат міжнародного зразка (ISO)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Теми ефірів</h3>
+          <ol class="list-tight">
+            <li><b>Структурні компоненти мовлення</b> — лексика, граматика, фонематичне сприймання, звуковимова, зв’язне мовлення</li>
+            <li><b>Норми розвитку за онтогенезом</b> — які звуки з’являються у 1–2, 2–3, 4–5, 5–6 років</li>
+            <li><b>Постановка звуків</b> — методи відповідно до онтогенезу</li>
+          </ol>
+          <p><b>Вартість онлайн‑потоку:</b> <span class="current">3 300 грн</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== MARRIAGE ========== -->
+  <section id="marriage" class="section">
+
+
+
+<!-- Результати -->
+<div class="row">
+<div class="card">
+<h3>📊 Результат для пар</h3>
+<ul class="list-tight">
+<li>Розуміння помилок і точок ризику</li>
+<li>Повсякденні практики, що працюють</li>
+<li>Інструменти вирішення конфліктів і підтримки довіри</li>
+<li>Набір ритуалів для щоденного життя</li>
+</ul>
+</div>
+<div class="card">
+<h3>📊 Результат для психологів</h3>
+<ul class="list-tight">
+<li>Алгоритм першої зустрічі з парою</li>
+<li>Робочі методики: Готтман, EFT, SFBT, ТА</li>
+<li>Техніки втручання у конфлікт</li>
+<li>Етика та межі роботи</li>
+</ul>
+</div>
+</div>
+
+
+<!-- Тарифи -->
+<div class="card">
+<h3>💳 Тарифні плани</h3>
+<div class="price-grid">
+<div class="price-card">
+<h4>🌿 Для себе</h4>
+<div class="price-type">Доступ до 5 тем (1–5)</div>
+<div class="price-type">Практики для щоденного життя</div>
+<div><span class="current">1 900 грн</span></div>
+<div class="price-type">✖ Без сертифіката</div>
+</div>
+<div class="price-card">
+<h4>🎓 Для профі</h4>
+<div class="price-type">Повна програма: 8 тем (1–8)</div>
+<div class="price-type">Додаткові блоки для психологів</div>
+<div><span class="current">3 900 грн</span></div>
+<div class="price-type">✔ Сертифікат про проходження</div>
+</div>
+<div class="price-card">
+<h4>🌟 VIP</h4>
+<div class="price-type">Повна програма (1–8) + сертифікат</div>
+<div class="price-type">+ 2 персональні Zoom‑сесії зі спікером</div>
+<div><span class="current">8 900 грн</span></div>
+</div>
+</div>
+</div>
+
+
+<div class="flash">⏳ Група формується. Можу забронювати місце та зафіксувати вартість зараз.</div>
+</div>
+</section>
+
+  <!-- ========== CHILD PSYCHOSOMATICS ========== -->
+  <section id="child-psycho" class="section">
+<h2>👶 Дитяча психосоматика — 21.10</h2>
+<div class="stack">
+<div class="meta">
+<div>⏰ <b>Старт:</b> 21.10 — <b>Вт та Чт 18:30</b></div>
+<div>🎥 <b>Формат:</b> Zoom + записи • 10 зустрічей / 5 лекцій</div>
+</div>
+<div class="row">
+<div class="card">
+<ul class="list-tight">
+<li>Алгоритм «симптом → емоція → причина → дія»</li>
+<li>Комунікація з батьками, межі та відповідальність</li>
+<li>Домашні практики та спостереження</li>
+</ul>
+</div>
+<div class="card">Результат: впевненість у роботі з дитячими запитами та прозорі кроки для сім’ї.</div>
+</div>
+<div class="card">
+<h3>Що отримає клієнт (мовою болю)</h3>
+<ul class="list-tight">
+<li><b>Біль сім’ї:</b> чіткий алгоритм дій, коли симптом «не проходить»</li>
+<li><b>Вміння:</b> швидко знаходити тригер, заспокоювати дитину за 5–7 хв</li>
+<li><b>На руки:</b> чек‑листи для батьків + дитячі протоколи</li>
+</ul>
+</div>
+
+
+<!-- ТАРИФИ -->
+<div class="card">
+<h3>💳 Тарифні плани</h3>
+<div class="price-grid">
+<div class="price-card">
+<h4>🚀 VIP</h4>
+<ul class="list-tight">
+<li>9 лекцій (модулів) + додаткові розбори + запис</li>
+<li>Індивідуальний розбір вашої ситуації або ситуації клієнта</li>
+<li>2 індивідуальні Zoom‑сесії з психологом‑психосоматологом</li>
+<li>Сертифікати ISO</li>
+<li>+ курс «Тілесно‑орієнтована терапія»</li>
+</ul>
+<div><span class="current">8 900 грн</span> <span class="old">14 500</span></div>
+</div>
+<div class="price-card">
+<h4>🎓 STANDARD</h4>
+<ul class="list-tight">
+<li>9 лекцій (модулів) + запис</li>
+<li>Групова підтримка</li>
+<li>Домашні завдання</li>
+<li>Доступ до матеріалів</li>
+<li>Сертифікати ISO</li>
+</ul>
+<div><span class="current">5 900 грн</span> <span class="old">10 300</span></div>
+</div>
+<div class="price-card">
+<h4>🧩 CHOICE</h4>
+<div class="price-type">Будь‑який модуль окремо (можна зібрати декілька)</div>
+<div><span class="current">1 модуль — 900 грн</span></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+  <!-- ========== ANCESTRAL ========== -->
+  <section id="ancestral" class="section">
+<div class="row">
+<div class="card">
+<ul class="list-tight">
+<li>Виявлення сімейних лояльностей і переплетень</li>
+<li>Безпечні техніки інтеграції результату</li>
+<li>Індивідуальні/групові формати</li>
+</ul>
+</div>
+<div class="card">Для спеціалістів, яким потрібен структурний, етичний підхід без міфологізації.</div>
+</div>
+<div class="card">
+<h3>Що отримає клієнт (мовою болю)</h3>
+<ul class="list-tight">
+<li><b>Біль:</b> повторювані сценарії, провина, конфлікти — без «містики»</li>
+<li><b>Вміння:</b> картувати переплетення, екологічно завершувати процес</li>
+<li><b>На руки:</b> протоколи 1:1 і групи + 3 готові сесії</li>
+</ul>
+</div>
+
+<!-- ТАРИФИ -->
+<div class="card">
+<h3>💳 Тарифні плани</h3>
+<div class="price-grid">
+<!-- STANDARD -->
+<div class="price-card">
+<h4>STANDARD</h4>
+<ul class="list-tight">
+<li>7 лекцій (заняття у Zoom) + запис</li>
+<li>Чат підтримки з експертом та учасниками</li>
+<li>Доступ назавжди</li>
+<li>Домашні завдання зі зворотним звʼязком</li>
+<li>Доступ до матеріалів</li>
+<li>Сертифікат ISO: <b>«Родові програми» — 25 акад. год</b></li>
+<li><i>Додатково:</i> 2 менторинги — відпрацювання практичних кейсів у міні‑групах</li>
+</ul>
+<div><span class="current">5 800 грн</span> <span class="old">10 200</span></div>
+</div>
+
+
+<!-- VIP -->
+<div class="price-card">
+<h4>VIP</h4>
+<ul class="list-tight">
+<li>7 лекцій (заняття у Zoom) + запис</li>
+<li>Чат підтримки з експертом та учасниками</li>
+<li>Доступ назавжди</li>
+<li>Домашні завдання зі зворотним звʼязком</li>
+<li>Доступ до матеріалів</li>
+<li>Сертифікат ISO: <b>«Родові програми» — 33 акад. год</b></li>
+<li><i>Додатково:</i> 2 менторинги — відпрацювання практичних кейсів у міні‑групах</li>
+</ul>
+<div><span class="current">8 200 грн</span> <span class="old">13 500</span></div>
+</div>
+
+
+<!-- PROFI -->
+<div class="price-card">
+<h4>PROFI — пакет із 2 рівнів</h4>
+<ul class="list-tight">
+<li><b>Рівень 1</b> — «Родові програми у практиці психолога»</li>
+<li><b>Рівень 2</b> — «Родові програми — Глибина (PRO2.0)»</li>
+<li>Кожен рівень: 7 лекцій (Zoom) + запис, чат підтримки, ДЗ зі зворотним звʼязком, доступ до матеріалів</li>
+<li>Сертифікати ISO за кожен рівень — <b>33 акад. год</b></li>
+<li><i>Додатково:</i> по 2 менторинги на відпрацювання практичних кейсів у міні‑групах</li>
+</ul>
+<div><span class="current">15 000 грн</span> <span class="old">27 000</span></div>
+</div>
+</div>
+</section>
+
+
+  
+
+  <!-- ========== PAYMENT ========== -->
+  <section id="payment" class="section">
+    <h2>Способи оплати</h2>
+    <div class="stack">
+      <div class="card">
+        <p><b>1. Оплата частинами (Monobank / ПриватБанк)</b></p>
+        <ul class="list-tight">
+          <li><b>Не кредит</b>, без переплат і комісій — комісію покриває школа</li>
+          <li>Рівні щомісячні платежі, доступ відкривається одразу</li>
+        </ul>
+        <p><b>2. Повна оплата</b> — за реквізитами школи (ФОП). Доступ після зарахування коштів.</p>
+        <p class="lead"><b>Який формат вам зручніший:</b> частинами чи повна оплата?</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ========== CLOSE ========== -->
+  <section id="close" class="section">
+    <h2>Закриття на бронь</h2>
+    <div class="stack">
+      <div class="card">
+        <p>Для вас діють <b>спеціальні ціни</b>. Можу <b>зараз</b> забронювати місце, щоб зафіксувати вартість і потрапити в групу.</p>
+        <ul class="list-tight">
+          <li>🧾 Варіанти оплати: частинами / повністю</li>
+          <li>🕒 Тримаю бронь 24 години, щоб ви спокійно все зважили</li>
+        </ul>
+        <p class="lead"><b>Підтверджуємо бронь на [обраний потік]?</b> Я зафіксую місце та надішлю інструкцію.</p>
+      </div>
+      <div class="flash">🔥 Попит високий. Після комплектування групи ціна може зрости.</div>
+    </div>
+  </section>
+
+  <!-- ========== SALES NUDGE ========== -->
+  <section id="sales" class="section">
+    <div class="flash">⏳ Нагадування: акційні умови обмежені. Якщо «відгукується» — рекомендую зафіксувати місце зараз.</div>
+  </section>
+</main>
+
+<script>
+  // Section toggling + active button state
+  const buttons = document.querySelectorAll('#nav .btn');
+  const sections = document.querySelectorAll('.section');
+  function showSection(id){
+    sections.forEach(s=>s.classList.toggle('active', s.id===id));
+    buttons.forEach(b=>b.classList.toggle('active', b.dataset.id===id));
+    if(id==='hello'){
+      // автопідказка перейти до продажу через 60 сек
+      setTimeout(()=>{ showSection('sales'); }, 60*1000);
+    }
+    // прокрутити до початку контенту (під шапку)
+    window.scrollTo({ top: document.querySelector('header').offsetHeight + 4, behavior: 'smooth' });
+  }
+  buttons.forEach(b=> b.addEventListener('click', ()=> showSection(b.dataset.id)) );
+</script>
+
+</body>
+</html>
